@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2027 — Countdown</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #06070a;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Crisp tabular numbers so digits never jitter */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Subtle radial pulse ring synced to each second */
+        @keyframes pulseRing {
+            0% {
+                transform: translate(-50%, -50%) scale(0.92);
+                opacity: 0.28;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1.22);
+                opacity: 0;
+            }
+        }
+        .pulse-ring-active {
+            animation: pulseRing 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Hype pop animation for final 10 seconds */
+        @keyframes hypePop {
+            0% {
+                transform: scale(1.18);
+                opacity: 0.4;
+                filter: blur(2px);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+                filter: blur(0);
+            }
+        }
+        .hype-pop {
+            animation: hypePop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Smooth fade-in for the New Year celebration text */
+        @keyframes fadeUpIn {
+            0% {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .celebration-enter {
+            animation: fadeUpIn 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Minimalist golden shimmer gradient for the 2027 title */
+        .text-gold-shimmer {
+            background: linear-gradient(135deg, #ffffff 0%, #fde68a 45%, #f59e0b 75%, #fffbeb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+</head>
+<body class="relative bg-[#06070a] text-white flex flex-col justify-between min-h-screen overflow-hidden">
+
+    <!-- Ambient Sky, Stars, City Skyline & Fireworks Canvas -->
+    <canvas id="sky-canvas" class="fixed inset-0 w-full h-full z-0 cursor-crosshair"></canvas>
+
+    <!-- Subtle top-center ambient glow -->
+    <div id="ambient-glow" class="pointer-events-none fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[70vw] max-w-[760px] h-[70vw] max-h-[760px] rounded-full bg-amber-400/5 blur-[120px] z-[1] transition-colors duration-1000"></div>
+
+    <!-- Subtle Pulse Ring synced to second ticks -->
+    <div id="pulse-ring" class="pointer-events-none fixed top-1/2 left-1/2 w-[260px] h-[260px] sm:w-[380px] sm:h-[380px] rounded-full border border-white/15 opacity-0 z-[1]"></div>
+
+    <!-- Minimal Corner Navigation -->
+    <header class="relative z-20 flex items-center justify-between w-full px-5 sm:px-8 pt-5 sm:pt-7 pointer-events-none">
+        <!-- Subtle brand / year badge -->
+        <div class="pointer-events-auto flex items-center gap-2 text-xs sm:text-sm tracking-[0.22em] uppercase text-zinc-400/80 font-light">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-300/80 shadow-[0_0_8px_rgba(252,211,77,0.7)]"></span>
+            <span>2027</span>
+        </div>
+
+        <!-- Discreet Action Controls -->
+        <nav class="hidden pointer-events-auto items-center gap-1.5 sm:gap-2">
+            <button id="btn-preview" type="button" title="Preview 10s Countdown & Fireworks (Space)"
+                class="px-3 py-1.5 rounded-full text-xs tracking-wider text-zinc-300/90 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] backdrop-blur-md transition-all cursor-pointer">
+                Preview
+            </button>
+            <button id="btn-sound" type="button" title="Toggle Sound (M)"
+                class="px-3 py-1.5 rounded-full text-xs tracking-wider text-zinc-300/90 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] backdrop-blur-md transition-all cursor-pointer">
+                Sound Off
+            </button>
+            <button id="btn-fullscreen" type="button" title="Toggle Fullscreen (F)"
+                class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full text-xs tracking-wider text-zinc-300/90 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] backdrop-blur-md transition-all cursor-pointer">
+                Fullscreen
+            </button>
+            <button id="btn-share" type="button" title="Copy Share Link"
+                class="px-3 py-1.5 rounded-full text-xs tracking-wider text-zinc-300/90 hover:text-white bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] backdrop-blur-md transition-all cursor-pointer">
+                Share
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Centered Content -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-5 text-center pointer-events-none">
+
+        <!-- 1. Standard Countdown View -->
+        <section id="countdown-view" class="flex flex-col items-center justify-center transition-all duration-700">
+            <p class="text-[11px] sm:text-xs uppercase tracking-[0.35em] text-zinc-400/75 font-light mb-5 sm:mb-7">
+                Counting down to 2027
+            </p>
+
+            <!-- Crisp Massive Digits -->
+            <div class="flex items-baseline justify-center gap-3 sm:gap-6 md:gap-8 tabular-nums">
+                <div class="flex flex-col items-center">
+                    <span id="days" class="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-extralight tracking-tight text-white/95 leading-none">00</span>
+                    <span class="mt-2 sm:mt-3 text-[10px] sm:text-xs uppercase tracking-[0.28em] text-zinc-500 font-light">Days</span>
+                </div>
+                <span class="text-3xl sm:text-5xl md:text-6xl font-extralight text-zinc-600/70 -translate-y-4 sm:-translate-y-6">:</span>
+                <div class="flex flex-col items-center">
+                    <span id="hours" class="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-extralight tracking-tight text-white/95 leading-none">00</span>
+                    <span class="mt-2 sm:mt-3 text-[10px] sm:text-xs uppercase tracking-[0.28em] text-zinc-500 font-light">Hours</span>
+                </div>
+                <span class="text-3xl sm:text-5xl md:text-6xl font-extralight text-zinc-600/70 -translate-y-4 sm:-translate-y-6">:</span>
+                <div class="flex flex-col items-center">
+                    <span id="minutes" class="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-extralight tracking-tight text-white/95 leading-none">00</span>
+                    <span class="mt-2 sm:mt-3 text-[10px] sm:text-xs uppercase tracking-[0.28em] text-zinc-500 font-light">Minutes</span>
+                </div>
+                <span class="text-3xl sm:text-5xl md:text-6xl font-extralight text-zinc-600/70 -translate-y-4 sm:-translate-y-6">:</span>
+                <div class="flex flex-col items-center">
+                    <span id="seconds" class="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-extralight tracking-tight text-amber-200/95 leading-none">00</span>
+                    <span class="mt-2 sm:mt-3 text-[10px] sm:text-xs uppercase tracking-[0.28em] text-zinc-500 font-light">Seconds</span>
+                </div>
+            </div>
+
+            <p class="mt-8 sm:mt-10 text-xs text-zinc-500/80 font-light tracking-wider hidden">
+                Tap anywhere to launch fireworks
+            </p>
+        </section>
+
+        <!-- 2. Final 10-Second Hype Mode View -->
+        <section id="hype-view" class="hidden flex-col items-center justify-center">
+            <p class="text-[11px] sm:text-xs uppercase tracking-[0.4em] text-amber-300/80 font-light mb-4">
+                Final Seconds
+            </p>
+            <div id="hype-number" class="tabular-nums text-[8.5rem] sm:text-[12rem] md:text-[15rem] font-extralight leading-none text-gold-shimmer drop-shadow-[0_0_40px_rgba(251,191,36,0.35)]">
+                10
+            </div>
+        </section>
+
+        <!-- 3. Post-Midnight Celebration View -->
+        <section id="celebration-view" class="hidden flex-col items-center justify-center max-w-3xl mx-auto px-2">
+            <p class="text-[11px] sm:text-xs uppercase tracking-[0.4em] text-amber-300/85 font-light mb-3 sm:mb-4">
+                Welcome to a New Chapter
+            </p>
+            <h1 class="text-4xl sm:text-6xl md:text-7xl font-light tracking-tight text-gold-shimmer leading-tight drop-shadow-[0_0_32px_rgba(251,191,36,0.25)]">
+                Happy New Year 2027
+            </h1>
+
+            <!-- Long Heartfelt Multi-Paragraph Message -->
+            <div id="celebration-subtitle" class="mt-5 sm:mt-7 max-w-lg sm:max-w-2xl space-y-4 text-sm sm:text-base md:text-lg text-zinc-200/85 font-light leading-relaxed sm:leading-8 tracking-wide">
+                <p>
+                    As the final seconds of 2026 fade into the night sky, take a deep breath and be proud of how far you've come. Every quiet win, every late-night laugh, every hard lesson, and every moment of patience brought all of us right here to this new beginning.
+                </p>
+                <p>
+                    Thank you to everyone who made this year brighter—for the good conversations, the memories shared, and the kindness that carried us through even the hardest days. Leaving 2026 behind feels lighter knowing we get to step into a fresh chapter together.
+                </p>
+                <p>
+                    May 2027 bring everyone good health, peace of mind, bold new adventures, and dreams that finally turn into reality. May your mornings feel calm, your nights feel full of joy, and every step forward lead somewhere amazing. Here's to brighter lights, bigger wins, and an unforgettable 2027 ahead. Happy New Year, everyone!
+                </p>
+            </div>
+
+            <button id="btn-back" type="button"
+                class="hidden pointer-events-auto mt-8 sm:mt-10 px-5 py-2 rounded-full text-xs tracking-[0.2em] uppercase text-zinc-200/90 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] backdrop-blur-md transition-all cursor-pointer">
+                Back to Countdown
+            </button>
+        </section>
+
+    </main>
+
+    <!-- Discreet Bottom Bar: Live Local Clock & Year Progress Line -->
+    <footer class="relative z-20 w-full px-5 sm:px-8 pb-4 sm:pb-6 pt-2 pointer-events-none">
+        <div class="flex items-center justify-between text-[10px] sm:text-xs text-zinc-400/70 tracking-[0.18em] uppercase font-light tabular-nums mb-2">
+            <span id="local-clock">00:00:00</span>
+            <span id="year-progress-label">0.00% of 2026</span>
+        </div>
+        <div class="w-full h-[2px] bg-white/[0.07] rounded-full overflow-hidden">
+            <div id="year-progress-bar" class="h-full w-0 bg-gradient-to-r from-zinc-400 via-amber-200 to-amber-400 rounded-full transition-all duration-1000"></div>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="pointer-events-none fixed bottom-16 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full bg-zinc-900/90 border border-white/15 text-xs tracking-wider text-zinc-100 backdrop-blur-md opacity-0 translate-y-2 transition-all duration-300">
+        Link copied
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================
+            // 1. Target Dates & Application State
+            // =========================================================
+            const YEAR_START_MS = new Date(2026, 0, 1, 0, 0, 0).getTime();
+            const TARGET_DATE_MS = new Date(2027, 0, 1, 0, 0, 0).getTime();
+
+            let soundEnabled = true;
+            let isCelebrating = false;
+            let isPreview = false;
+            let previewCountdownEndMs = 0;
+            let lastSecondDisplayed = -1;
+            let lastFrameTime = 0;
+            let autoLaunchTimer = 0;
+            let shootingStarTimer = 2.5;
+            let audioCtx = null;
+
+            // Canvas entities
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+            let stars = [];
+            let shootingStars = [];
+            let buildings = [];
+            let rockets = [];
+            let sparks = [];
+
+            const FIREWORK_PALETTES = [
+                ['#fde68a', '#f59e0b', '#fffbeb'], // Warm Gold
+                ['#e0f2fe', '#7dd3fc', '#ffffff'], // Soft Cyan
+                ['#fecdd3', '#fb7185', '#fff1f2'], // Rose Gold
+                ['#ffffff', '#e4e4e7', '#fef08a']  // Champagne White
+            ];
+
+            // =========================================================
+            // 2. DOM References
+            // =========================================================
+            const canvas = document.getElementById('sky-canvas');
+            const ctx = canvas.getContext('2d');
+
+            const countdownView = document.getElementById('countdown-view');
+            const hypeView = document.getElementById('hype-view');
+            const celebrationView = document.getElementById('celebration-view');
+            const hypeNumber = document.getElementById('hype-number');
+            const ambientGlow = document.getElementById('ambient-glow');
+            const pulseRing = document.getElementById('pulse-ring');
+
+            const elDays = document.getElementById('days');
+            const elHours = document.getElementById('hours');
+            const elMinutes = document.getElementById('minutes');
+            const elSeconds = document.getElementById('seconds');
+            const elLocalClock = document.getElementById('local-clock');
+            const elProgressLabel = document.getElementById('year-progress-label');
+            const elProgressBar = document.getElementById('year-progress-bar');
+
+            const btnPreview = document.getElementById('btn-preview');
+            const btnSound = document.getElementById('btn-sound');
+            const btnFullscreen = document.getElementById('btn-fullscreen');
+            const btnShare = document.getElementById('btn-share');
+            const btnBack = document.getElementById('btn-back');
+            const toast = document.getElementById('toast');
+
+            // =========================================================
+            // 3. Utilities & Web Audio API Sound Suite
+            // =========================================================
+            function pad2(n) {
+                return String(Math.max(0, Math.floor(n))).padStart(2, '0');
+            }
+
+            let toastTimer = null;
+            function showToast(msg) {
+                toast.textContent = msg;
+                toast.classList.remove('opacity-0', 'translate-y-2');
+                toast.classList.add('opacity-100', 'translate-y-0');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.remove('opacity-100', 'translate-y-0');
+                    toast.classList.add('opacity-0', 'translate-y-2');
+                }, 2200);
+            }
+
+            function ensureAudioContext() {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) {
+                        audioCtx = new AudioContextClass();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            }
+
+            function updateSoundButton() {
+                btnSound.textContent = soundEnabled ? 'Sound On' : 'Sound Off';
+                if (soundEnabled) {
+                    btnSound.classList.add('text-amber-200', 'border-amber-300/30', 'bg-amber-400/10');
+                } else {
+                    btnSound.classList.remove('text-amber-200', 'border-amber-300/30', 'bg-amber-400/10');
+                }
+            }
+
+            function toggleSound() {
+                soundEnabled = !soundEnabled;
+                if (soundEnabled) {
+                    ensureAudioContext();
+                }
+                updateSoundButton();
+                showToast(soundEnabled ? 'Sound enabled' : 'Sound muted');
+            }
+
+            // Crisp mechanical tick (brighter in final 10 seconds)
+            function playTickSound(isHype) {
+                if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+                try {
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = isHype ? 'sine' : 'triangle';
+                    osc.frequency.setValueAtTime(isHype ? 920 : 620, now);
+                    osc.frequency.exponentialRampToValueAtTime(isHype ? 460 : 220, now + 0.045);
+                    gain.gain.setValueAtTime(isHype ? 0.14 : 0.045, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.065);
+                } catch (e) {}
+            }
+
+            // Filtered white noise whoosh for firework rocket launch
+            function playLaunchSound() {
+                if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+                try {
+                    const now = audioCtx.currentTime;
+                    const duration = 0.45;
+                    const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+                    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(400, now);
+                    filter.frequency.exponentialRampToValueAtTime(1600, now + duration);
+                    filter.Q.value = 3;
+
+                    const gain = audioCtx.createGain();
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.05, now + 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    noise.start(now);
+                } catch (e) {}
+            }
+
+            // Punchy burst boom + sparkle crackle for firework explosion
+            function playFireworkSound() {
+                if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+                try {
+                    const now = audioCtx.currentTime;
+
+                    // Low thump
+                    const osc = audioCtx.createOscillator();
+                    const oscGain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.exponentialRampToValueAtTime(34, now + 0.35);
+                    oscGain.gain.setValueAtTime(0.22, now);
+                    oscGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+                    osc.connect(oscGain);
+                    oscGain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+
+                    // Filtered noise boom tail
+                    const duration = 0.7;
+                    const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+                    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
+                    }
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(1400, now);
+                    filter.frequency.exponentialRampToValueAtTime(180, now + duration);
+
+                    const nGain = audioCtx.createGain();
+                    nGain.gain.setValueAtTime(0.18, now);
+                    nGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                    noise.connect(filter);
+                    filter.connect(nGain);
+                    nGain.connect(audioCtx.destination);
+                    noise.start(now);
+                } catch (e) {}
+            }
+
+            // Warm Cmaj9 chime arpeggio for midnight celebration
+            function playNewYearChime() {
+                if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+                try {
+                    const now = audioCtx.currentTime;
+                    const notes = [261.63, 329.63, 392.00, 493.88, 587.33, 783.99];
+                    notes.forEach((freq, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        const start = now + i * 0.085;
+                        osc.frequency.setValueAtTime(freq, start);
+                        gain.gain.setValueAtTime(0.001, start);
+                        gain.gain.linearRampToValueAtTime(0.08, start + 0.04);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, start + 2.4);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(start);
+                        osc.stop(start + 2.5);
+                    });
+                } catch (e) {}
+            }
+
+            function triggerPulseRing() {
+                pulseRing.classList.remove('pulse-ring-active');
+                void pulseRing.offsetWidth;
+                pulseRing.classList.add('pulse-ring-active');
+            }
+
+            // =========================================================
+            // 4. Canvas Scene: Stars, Shooting Stars, City & Fireworks
+            // =========================================================
+            function seedStars() {
+                stars = [];
+                const count = Math.min(180, Math.floor((width * height) / 7500));
+                for (let i = 0; i < count; i++) {
+                    stars.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height * 0.82,
+                        radius: Math.random() * 1.4 + 0.35,
+                        alpha: Math.random() * 0.7 + 0.2,
+                        twinkleSpeed: Math.random() * 1.8 + 0.6,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            function spawnShootingStar() {
+                const startX = Math.random() * width * 0.75;
+                const startY = Math.random() * height * 0.35;
+                const speed = 340 + Math.random() * 220;
+                const angle = Math.PI * (0.14 + Math.random() * 0.14);
+                shootingStars.push({
+                    x: startX,
+                    y: startY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    length: 90 + Math.random() * 70,
+                    life: 1.0
+                });
+            }
+
+            function seedCitySkyline() {
+                buildings = [];
+                let x = -10;
+                const baseMaxH = Math.max(110, Math.min(250, height * 0.28));
+
+                while (x < width + 20) {
+                    const w = 28 + Math.random() * 58;
+                    const isTower = Math.random() > 0.72;
+                    const h = (isTower ? 0.62 + Math.random() * 0.38 : 0.25 + Math.random() * 0.48) * baseMaxH;
+                    const hasSpire = isTower && Math.random() > 0.4;
+                    const spireH = hasSpire ? 18 + Math.random() * 34 : 0;
+
+                    // Pre-generate glowing windows
+                    const windows = [];
+                    const cols = Math.floor((w - 10) / 9);
+                    const rows = Math.floor((h - 16) / 13);
+                    for (let r = 0; r < rows; r++) {
+                        for (let c = 0; c < cols; c++) {
+                            if (Math.random() > 0.56) {
+                                windows.push({
+                                    rx: 5 + c * 9,
+                                    ry: 10 + r * 13,
+                                    warm: Math.random() > 0.32,
+                                    alpha: 0.25 + Math.random() * 0.55
+                                });
+                            }
+                        }
+                    }
+
+                    buildings.push({
+                        x,
+                        w,
+                        h,
+                        hasSpire,
+                        spireH,
+                        beaconPhase: Math.random() * Math.PI * 2,
+                        shade: Math.random() > 0.5 ? '#070910' : '#0b0e17',
+                        windows
+                    });
+
+                    x += w - Math.random() * 6;
+                }
+            }
+
+            function resizeCanvas() {
+                const dpr = window.devicePixelRatio || 1;
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                seedStars();
+                seedCitySkyline();
+            }
+
+            function launchRocket(targetX, targetY) {
+                const palette = FIREWORK_PALETTES[Math.floor(Math.random() * FIREWORK_PALETTES.length)];
+                const startX = typeof targetX === 'number'
+                    ? targetX + (Math.random() - 0.5) * 40
+                    : width * (0.14 + Math.random() * 0.72);
+                const tx = typeof targetX === 'number' ? targetX : startX + (Math.random() - 0.5) * 60;
+                const ty = typeof targetY === 'number'
+                    ? Math.min(height * 0.68, Math.max(height * 0.1, targetY))
+                    : height * (0.14 + Math.random() * 0.34);
+
+                const startY = height - 20;
+                const duration = 0.58 + Math.random() * 0.28;
+                rockets.push({
+                    x: startX,
+                    y: startY,
+                    vx: (tx - startX) / duration,
+                    vy: (ty - startY) / duration,
+                    targetY: ty,
+                    palette,
+                    trail: []
+                });
+                playLaunchSound();
+            }
+
+            function explodeRocket(x, y, palette) {
+                const count = 65 + Math.floor(Math.random() * 45);
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = (Math.random() * 0.85 + 0.18) * 240;
+                    sparks.push({
+                        x,
+                        y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        color: palette[Math.floor(Math.random() * palette.length)],
+                        size: Math.random() * 2.1 + 0.8,
+                        life: 1.0,
+                        decay: 0.52 + Math.random() * 0.55,
+                        gravity: 115
+                    });
+                }
+                playFireworkSound();
+            }
+
+            function drawCitySkyline(timeSec) {
+                // Soft horizon glow behind the city (warms to gold during celebration)
+                const horizonGrad = ctx.createLinearGradient(0, height * 0.62, 0, height);
+                horizonGrad.addColorStop(0, 'rgba(6, 7, 10, 0)');
+                if (isCelebrating) {
+                    horizonGrad.addColorStop(0.65, 'rgba(245, 158, 11, 0.12)');
+                    horizonGrad.addColorStop(1, 'rgba(251, 191, 36, 0.18)');
+                } else {
+                    horizonGrad.addColorStop(0.65, 'rgba(30, 41, 59, 0.16)');
+                    horizonGrad.addColorStop(1, 'rgba(51, 65, 85, 0.24)');
+                }
+                ctx.fillStyle = horizonGrad;
+                ctx.fillRect(0, height * 0.62, width, height * 0.38);
+
+                for (let i = 0; i < buildings.length; i++) {
+                    const b = buildings[i];
+                    const topY = height - b.h;
+
+                    // Building silhouette
+                    ctx.fillStyle = b.shade;
+                    ctx.fillRect(b.x, topY, b.w, b.h);
+
+                    // Subtle rim highlight along top edge
+                    ctx.fillStyle = isCelebrating ? 'rgba(253, 230, 138, 0.14)' : 'rgba(148, 163, 184, 0.08)';
+                    ctx.fillRect(b.x, topY, b.w, 1);
+
+                    // Windows
+                    for (let j = 0; j < b.windows.length; j++) {
+                        const win = b.windows[j];
+                        if (win.warm) {
+                            ctx.fillStyle = `rgba(253, 224, 138, ${win.alpha})`;
+                        } else {
+                            ctx.fillStyle = `rgba(186, 230, 253, ${win.alpha * 0.7})`;
+                        }
+                        ctx.fillRect(b.x + win.rx, topY + win.ry, 3.5, 5);
+                    }
+
+                    // Spire & blinking red beacon
+                    if (b.hasSpire) {
+                        const cx = b.x + b.w * 0.5;
+                        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(cx, topY);
+                        ctx.lineTo(cx, topY - b.spireH);
+                        ctx.stroke();
+
+                        const blink = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(timeSec * 2.2 + b.beaconPhase), 3);
+                        ctx.fillStyle = `rgba(248, 113, 113, ${blink})`;
+                        ctx.beginPath();
+                        ctx.arc(cx, topY - b.spireH, 1.8, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            function renderScene(dt, timeSec) {
+                // Soft sky clear
+                ctx.fillStyle = '#06070a';
+                ctx.fillRect(0, 0, width, height);
+
+                // Stars
+                for (let i = 0; i < stars.length; i++) {
+                    const s = stars[i];
+                    const twinkle = 0.55 + 0.45 * Math.sin(timeSec * s.twinkleSpeed + s.phase);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha * twinkle})`;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Shooting stars
+                shootingStarTimer -= dt;
+                if (shootingStarTimer <= 0) {
+                    spawnShootingStar();
+                    shootingStarTimer = 5 + Math.random() * 8;
+                }
+                for (let i = shootingStars.length - 1; i >= 0; i--) {
+                    const st = shootingStars[i];
+                    st.x += st.vx * dt;
+                    st.y += st.vy * dt;
+                    st.life -= dt * 0.9;
+                    if (st.life <= 0 || st.x > width + 100 || st.y > height) {
+                        shootingStars.splice(i, 1);
+                        continue;
+                    }
+                    const mag = Math.hypot(st.vx, st.vy) || 1;
+                    const tx = st.x - (st.vx / mag) * st.length;
+                    const ty = st.y - (st.vy / mag) * st.length;
+                    const grad = ctx.createLinearGradient(st.x, st.y, tx, ty);
+                    grad.addColorStop(0, `rgba(255, 255, 255, ${st.life * 0.85})`);
+                    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    ctx.strokeStyle = grad;
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath();
+                    ctx.moveTo(st.x, st.y);
+                    ctx.lineTo(tx, ty);
+                    ctx.stroke();
+                }
+
+                // Auto fireworks during celebration
+                if (isCelebrating) {
+                    autoLaunchTimer -= dt;
+                    if (autoLaunchTimer <= 0) {
+                        launchRocket();
+                        if (Math.random() > 0.55) {
+                            setTimeout(() => launchRocket(), 180 + Math.random() * 220);
+                        }
+                        autoLaunchTimer = 0.55 + Math.random() * 0.85;
+                    }
+                }
+
+                // Rockets
+                for (let i = rockets.length - 1; i >= 0; i--) {
+                    const r = rockets[i];
+                    r.trail.push({ x: r.x, y: r.y });
+                    if (r.trail.length > 10) r.trail.shift();
+
+                    r.x += r.vx * dt;
+                    r.y += r.vy * dt;
+
+                    ctx.beginPath();
+                    for (let t = 0; t < r.trail.length; t++) {
+                        const pt = r.trail[t];
+                        if (t === 0) ctx.moveTo(pt.x, pt.y);
+                        else ctx.lineTo(pt.x, pt.y);
+                    }
+                    ctx.strokeStyle = 'rgba(253, 230, 138, 0.55)';
+                    ctx.lineWidth = 1.8;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#fffbeb';
+                    ctx.beginPath();
+                    ctx.arc(r.x, r.y, 2.2, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    if (r.y <= r.targetY) {
+                        explodeRocket(r.x, r.y, r.palette);
+                        rockets.splice(i, 1);
+                    }
+                }
+
+                // Sparks
+                for (let i = sparks.length - 1; i >= 0; i--) {
+                    const sp = sparks[i];
+                    sp.vx *= 0.985;
+                    sp.vy = sp.vy * 0.985 + sp.gravity * dt;
+                    sp.x += sp.vx * dt;
+                    sp.y += sp.vy * dt;
+                    sp.life -= sp.decay * dt;
+
+                    if (sp.life <= 0) {
+                        sparks.splice(i, 1);
+                        continue;
+                    }
+
+                    ctx.globalAlpha = Math.max(0, sp.life);
+                    ctx.fillStyle = sp.color;
+                    ctx.beginPath();
+                    ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+
+                // Night city skyline in foreground
+                drawCitySkyline(timeSec);
+            }
+
+            // =========================================================
+            // 5. View Switching & Celebration Triggers
+            // =========================================================
+            function enterCelebration() {
+                if (isCelebrating) return;
+                isCelebrating = true;
+
+                countdownView.classList.add('hidden');
+                hypeView.classList.add('hidden');
+                celebrationView.classList.remove('hidden');
+                celebrationView.classList.add('flex', 'celebration-enter');
+
+                ambientGlow.classList.remove('bg-amber-400/5');
+                ambientGlow.classList.add('bg-amber-400/15');
+
+                playNewYearChime();
+
+                // Opening 3-rocket salute
+                launchRocket(width * 0.28, height * 0.26);
+                setTimeout(() => launchRocket(width * 0.5, height * 0.2), 240);
+                setTimeout(() => launchRocket(width * 0.72, height * 0.28), 480);
+                autoLaunchTimer = 1.4;
+            }
+
+            function exitPreviewAndReset() {
+                isPreview = false;
+                isCelebrating = false;
+                lastSecondDisplayed = -1;
+                btnPreview.textContent = 'Preview';
+
+                celebrationView.classList.add('hidden');
+                celebrationView.classList.remove('flex', 'celebration-enter');
+                hypeView.classList.add('hidden');
+                hypeView.classList.remove('flex');
+                countdownView.classList.remove('hidden');
+
+                ambientGlow.classList.remove('bg-amber-400/15');
+                ambientGlow.classList.add('bg-amber-400/5');
+            }
+
+            function togglePreview() {
+                ensureAudioContext();
+                if (!soundEnabled) {
+                    soundEnabled = true;
+                    updateSoundButton();
+                }
+                if (isPreview || isCelebrating) {
+                    exitPreviewAndReset();
+                } else {
+                    isPreview = true;
+                    previewCountdownEndMs = Date.now() + 10000;
+                    lastSecondDisplayed = -1;
+                    btnPreview.textContent = 'Cancel';
+                }
+            }
+
+            // =========================================================
+            // 6. Main Animation & Countdown Loop
+            // =========================================================
+            function updateTimerUI(nowMs) {
+                // Local live clock
+                const nowDate = new Date(nowMs);
+                elLocalClock.textContent = `${pad2(nowDate.getHours())}:${pad2(nowDate.getMinutes())}:${pad2(nowDate.getSeconds())}`;
+
+                // Year progress bar
+                const pct = Math.max(0, Math.min(100, ((nowMs - YEAR_START_MS) / (TARGET_DATE_MS - YEAR_START_MS)) * 100));
+                elProgressLabel.textContent = `${pct.toFixed(2)}% of 2026`;
+                elProgressBar.style.width = `${pct}%`;
+
+                if (isCelebrating) return;
+
+                const diffMs = isPreview ? (previewCountdownEndMs - nowMs) : (TARGET_DATE_MS - nowMs);
+                if (diffMs <= 0) {
+                    enterCelebration();
+                    return;
+                }
+
+                const totalSeconds = Math.ceil(diffMs / 1000);
+
+                // Final 10-second Hype Mode
+                if (totalSeconds <= 10) {
+                    countdownView.classList.add('hidden');
+                    hypeView.classList.remove('hidden');
+                    hypeView.classList.add('flex');
+
+                    if (totalSeconds !== lastSecondDisplayed) {
+                        lastSecondDisplayed = totalSeconds;
+                        hypeNumber.textContent = String(totalSeconds);
+                        hypeNumber.classList.remove('hype-pop');
+                        void hypeNumber.offsetWidth;
+                        hypeNumber.classList.add('hype-pop');
+                        triggerPulseRing();
+                        playTickSound(true);
+                    }
+                    return;
+                }
+
+                // Normal Countdown View
+                hypeView.classList.add('hidden');
+                hypeView.classList.remove('flex');
+                countdownView.classList.remove('hidden');
+
+                const days = Math.floor(totalSeconds / 86400);
+                const hours = Math.floor((totalSeconds % 86400) / 3600);
+                const minutes = Math.floor((totalSeconds % 3600) / 60);
+                const seconds = totalSeconds % 60;
+
+                if (seconds !== lastSecondDisplayed) {
+                    lastSecondDisplayed = seconds;
+                    elDays.textContent = pad2(days);
+                    elHours.textContent = pad2(hours);
+                    elMinutes.textContent = pad2(minutes);
+                    elSeconds.textContent = pad2(seconds);
+                    triggerPulseRing();
+                    playTickSound(false);
+                }
+            }
+
+            function loop(timestamp) {
+                if (!lastFrameTime) lastFrameTime = timestamp;
+                const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastFrameTime) / 1000));
+                lastFrameTime = timestamp;
+
+                updateTimerUI(Date.now());
+                renderScene(dt, timestamp / 1000);
+                requestAnimationFrame(loop);
+            }
+
+            // =========================================================
+            // 7. Event Listeners
+            // =========================================================
+            window.addEventListener('resize', resizeCanvas);
+
+            canvas.addEventListener('click', (e) => {
+                if (!isCelebrating) return;
+                ensureAudioContext();
+                launchRocket(e.clientX, e.clientY);
+            });
+
+            btnPreview.addEventListener('click', togglePreview);
+            btnBack.addEventListener('click', exitPreviewAndReset);
+            btnSound.addEventListener('click', toggleSound);
+
+            btnFullscreen.addEventListener('click', () => {
+                try {
+                    if (!document.fullscreenElement) {
+                        document.documentElement.requestFullscreen().catch(() => {});
+                    } else {
+                        document.exitFullscreen().catch(() => {});
+                    }
+                } catch (e) {}
+            });
+
+            btnShare.addEventListener('click', () => {
+                const url = window.location.href;
+                const ta = document.createElement('textarea');
+                ta.value = url;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Share link copied');
+                } catch (e) {
+                    showToast('Copy failed');
+                }
+                document.body.removeChild(ta);
+            });
+
+            // Keyboard shortcuts: Space (Preview), M (Sound), F (Fullscreen)
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    togglePreview();
+                } else if (e.key === 'm' || e.key === 'M') {
+                    toggleSound();
+                } else if (e.key === 'f' || e.key === 'F') {
+                    btnFullscreen.click();
+                }
+            });
+
+            // =========================================================
+            // 8. Initialize
+            // =========================================================
+            function unlockAudioOnce() {
+                if (soundEnabled) {
+                    ensureAudioContext();
+                }
+            }
+            window.addEventListener('pointerdown', unlockAudioOnce, { once: true });
+            window.addEventListener('keydown', unlockAudioOnce, { once: true });
+
+            updateSoundButton();
+            ensureAudioContext();
+            resizeCanvas();
+            requestAnimationFrame(loop);
+        })();
+    </script>
+</body>
+</html>
